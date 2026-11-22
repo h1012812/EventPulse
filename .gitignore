@@ -1,9 +1,26 @@
-﻿venv/
+﻿
+# Python virtual environment
+.venv/
+venv/
+
+# Python cache files
+__pycache__/
+*.py[cod]
+
+# Data files
 data/raw/
 data/staging/
 data/clean/
 *.sqlite
+*.sqlite3
 *.db
+*.parquet
+
+# Environment variables
 .env
+
+# Logs
 logs/
-__pycache__/
+
+# IDE files
+.vscode/
