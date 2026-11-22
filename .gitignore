@@ -11,6 +11,7 @@ __pycache__/
 data/raw/
 data/staging/
 data/clean/
+data/quarantine/
 *.sqlite
 *.sqlite3
 *.db
