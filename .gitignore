@@ -8,6 +8,7 @@ __pycache__/
 *.py[cod]
 
 # Data files
+data/
 data/raw/
 data/staging/
 data/clean/
@@ -16,6 +17,7 @@ data/quarantine/
 *.sqlite3
 *.db
 *.parquet
+
 
 # Environment variables
 .env

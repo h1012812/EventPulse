@@ -59,6 +59,14 @@ EventPulse/
 7. **Data Warehouse:** Load processed data into SQLite warehouse tables.
 
 ## Data Quality Testing
+## Storage Format
+
+Every table is stored as Parquet with zstd compression, saved by `src/storage/stage_all.py` into `data/staging/`, with the clickstream split into one folder per day. In our test on the clickstream (56,916 rows), zstd made the file 5× smaller than CSV (0.92 MB vs 4.53 MB), wrote as fast as snappy and 10× faster than gzip, and read just as fast (see `reports/compression_chart.html`).
+
+
+
+
+
 
 The generated dataset includes intentional data quality issues:
 
