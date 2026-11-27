@@ -77,12 +77,17 @@ def load_events():
         return {f"E{i:03d}": base + timedelta(days=random.randint(0, 180)) for i in range(1, 81)}
 
     df = pd.read_csv(path, dtype=str)
-    starts = pd.to_datetime(df["start_ts"], errors="coerce")
+    # Member 3's file has "event_date"; the plan called it "start_ts". Accept either.
+    date_col = "start_ts" if "start_ts" in df.columns else "event_date"
+    starts = pd.to_datetime(df[date_col], errors="coerce")
     events = {}
     for event_id, start in zip(df["event_id"].str.strip(), starts):
         if pd.isna(start):  # unreadable date -> give it a random one
             start = datetime(2026, 3, 1, 20, 0) + timedelta(days=random.randint(0, 180))
-        events[event_id] = start.to_pydatetime()
+        start = start.to_pydatetime()
+        if start.hour == 0 and start.minute == 0:  # date only, no time -> doors at 8 pm
+            start = start.replace(hour=20)
+        events[event_id] = start
     print(f"Loaded {len(events)} events from {path.relative_to(REPO_ROOT)}")
     return events
 

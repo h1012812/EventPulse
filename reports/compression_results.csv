@@ -1,0 +1,5 @@
+format,size_mb,write_ms,read_ms,size_vs_csv
+CSV,4.53,46,4,100%
+Parquet + snappy,1.5,17,2,33%
+Parquet + gzip,0.99,206,3,22%
+Parquet + zstd,0.92,19,2,20%
