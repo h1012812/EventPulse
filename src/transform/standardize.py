@@ -7,12 +7,27 @@ import re
 def standardize_columns(df):
     df = df.copy()
 
-    df.columns = (
-        df.columns
-        .str.strip()
-        .str.lower()
-        .str.replace(" ", "_")
-    )
+    df.columns = [
+        re.sub(
+            r"_+",
+            "_",
+            re.sub(
+                r"[^a-zA-Z0-9]+",
+                "_",
+                str(col).strip().lower()
+            )
+        ).strip("_")
+        for col in df.columns
+    ]
+
+    if df.columns.duplicated().any():
+        duplicates = df.columns[
+            df.columns.duplicated()
+        ].tolist()
+
+        raise ValueError(
+            f"Duplicate columns after standardization: {duplicates}"
+        )
 
     return df
 
@@ -22,7 +37,9 @@ def standardize_city(value):
     if pd.isna(value):
         return value
 
-    return str(value).strip().title()
+    return " ".join(
+        str(value).strip().split()
+    ).title()
 
 
 # 3. Standardize prices
@@ -33,10 +50,18 @@ def standardize_price(value):
     if isinstance(value, (int, float)):
         return float(value)
 
-    value = re.sub(r"[^0-9.-]", "", str(value))
+    value = str(value).replace(",", "").strip()
+
+    match = re.search(
+        r"[-+]?\d*\.?\d+",
+        value
+    )
+
+    if not match:
+        return None
 
     try:
-        return float(value)
+        return float(match.group())
     except ValueError:
         return None
 
@@ -60,7 +85,9 @@ def validate_columns(df, expected_columns):
     missing = set(expected_columns) - set(df.columns)
 
     if missing:
-        raise ValueError(f"Missing columns: {missing}")
+        raise ValueError(
+            f"Missing columns: {sorted(missing)}"
+        )
 
     return True
 
@@ -72,31 +99,31 @@ def validate_data_types(df, expected_types):
     for column, expected_type in expected_types.items():
 
         if column not in df.columns:
-            errors.append(f"Missing column: {column}")
+            errors.append(
+                f"Missing column: {column}"
+            )
             continue
 
         actual_type = df[column].dtype
 
         if expected_type == "object":
-            if not (
+            valid = (
                 pd.api.types.is_object_dtype(actual_type)
                 or pd.api.types.is_string_dtype(actual_type)
-            ):
-                errors.append(
-                    f"Wrong type for {column}: "
-                    f"expected text, got {actual_type}"
-                )
+            )
 
         elif expected_type == "datetime":
-            if not pd.api.types.is_datetime64_any_dtype(actual_type):
-                errors.append(
-                    f"Wrong type for {column}: "
-                    f"expected datetime, got {actual_type}"
-                )
+            valid = pd.api.types.is_datetime64_any_dtype(
+                actual_type
+            )
 
-        elif not pd.api.types.is_dtype_equal(
-            actual_type, expected_type
-        ):
+        else:
+            valid = pd.api.types.is_dtype_equal(
+                actual_type,
+                expected_type
+            )
+
+        if not valid:
             errors.append(
                 f"Wrong type for {column}: "
                 f"expected {expected_type}, got {actual_type}"
@@ -117,13 +144,17 @@ def standardize_dataframe(
     df = standardize_columns(df)
 
     if date_columns:
-        df = standardize_dates(df, date_columns)
+        df = standardize_dates(
+            df,
+            date_columns
+        )
 
     if price_columns:
         for column in price_columns:
             if column in df.columns:
-                df[column] = df[column].apply(
-                    standardize_price
+                df[column] = pd.to_numeric(
+                    df[column].apply(standardize_price),
+                    errors="coerce"
                 )
 
     if "city" in df.columns:
@@ -141,7 +172,10 @@ if __name__ == "__main__":
         "Customer ID": ["C0001", "C0002"],
         "City": ["jeddah", "riyadh"],
         "Price": ["150 SAR", "200 SAR"],
-        "Order Date": ["2025-01-01", "2025-02-01"]
+        "Order Date": [
+            "2025-01-01",
+            "2025-02-01"
+        ]
     })
 
     result = standardize_dataframe(
@@ -152,7 +186,12 @@ if __name__ == "__main__":
 
     validate_columns(
         result,
-        ["customer_id", "city", "price", "order_date"]
+        [
+            "customer_id",
+            "city",
+            "price",
+            "order_date"
+        ]
     )
 
     validate_data_types(
@@ -172,3 +211,4 @@ if __name__ == "__main__":
     print(result.dtypes)
 
     print("\nColumn types validated successfully!")
+ 

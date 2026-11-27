@@ -1,0 +1,10 @@
+table_name,rows_before,rows_after,missing_before,missing_after,duplicates_before,duplicates_after
+customers,5000,5000,50,50,0,0
+organizers,15,15,0,0,0,0
+orders,5000,4995,0,0,0,0
+order_items,10026,10016,0,0,0,0
+payments,5000,4995,0,0,0,0
+events,80,80,0,0,0,0
+categories,8,8,0,0,0,0
+clickstream,56916,56811,56916,0,0,0
+checkins,2225,2174,0,0,0,0
