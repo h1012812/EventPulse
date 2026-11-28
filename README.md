@@ -54,9 +54,18 @@ EventPulse/
 2. **Data Ingestion:** Read data from the SQLite source database.
 3. **Data Standardization:** Standardize column names, cities, prices, and dates.
 4. **Data Validation:** Validate expected columns and data types.
-5. **Privacy Masking:** Mask sensitive card numbers and IP addresses when available.
-6. **Data Storage:** Save processed data as Parquet files.
-7. **Data Warehouse:** Load processed data into SQLite warehouse tables.
+5. **Privacy Masking:** Remove `full_name`, hash `email` and `phone` using `SHA-256` with a secret salt from `.env`, and mask card numbers and IP addresses when available.
+6. **PII Leak Scan:** Scan output Parquet files to ensure no unmasked personal data leaks.
+7. **Data Storage:** Save processed data as Parquet files.
+8. **Data Warehouse:** Load processed data into SQLite warehouse tables.
+
+## Saudi PDPL Privacy Protection
+
+To protect customer data under Saudi Arabia's Personal Data Protection Law (PDPL) while keeping analytical joins working:
+
+- **Direct Identifier Removal:** `full_name` is removed during privacy masking so personal names are not stored in clean datasets.
+- **Salted One-Way Hashing:** `email` and `phone` values are normalized (trimmed and lowercased), combined with a secret salt loaded from `.env` (excluded from Git via `.gitignore`), and hashed with `SHA-256`.
+- **Field Masking & Leak Verification:** Payment card numbers show only the last four digits (`**** **** **** XXXX`), IPv4 addresses mask the final octet (`x.x.x.0`), and `pii_scan.py` verifies output Parquet files to block unmasked PII leaks.
 
 ## Data Quality Testing
 ## Storage Format

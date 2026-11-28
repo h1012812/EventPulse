@@ -1,15 +1,51 @@
-
+import hashlib
+import os
 import pandas as pd
 
 
-# Hide all card digits except the last four
+# Load secret salt from environment variable or local .env file
+def _get_hash_salt():
+    salt = os.getenv("PII_HASH_SALT")
+    if salt:
+        return salt
+
+    env_path = os.path.join(os.getcwd(), ".env")
+    if os.path.exists(env_path):
+        with open(env_path, "r", encoding="utf-8") as file:
+            for line in file:
+                line = line.strip()
+                if line.startswith("PII_HASH_SALT="):
+                    return line.split("=", 1)[1].strip().strip('"').strip("'")
+
+    return "EventPulse_Default_Salt_2026"
+
+
+HASH_SALT = _get_hash_salt()
+
+
+# Normalize value to lowercase and hash with SHA-256 + secret salt
+def hash_value(value):
+    if pd.isna(value):
+        return value
+
+    normalized = str(value).strip().lower()
+    if normalized in ("", "none", "nan"):
+        return value
+
+    payload = f"{normalized}{HASH_SALT}".encode("utf-8")
+    return hashlib.sha256(payload).hexdigest()
+
+
+# Hide all card digits except the last four formatted as **** **** **** XXXX
 def mask_card(card_number):
     if pd.isna(card_number):
         return card_number
 
-    card_number = str(card_number).replace(" ", "")
+    digits = "".join(ch for ch in str(card_number) if ch.isdigit())
+    if len(digits) < 4:
+        return "****"
 
-    return "*" * max(0, len(card_number) - 4) + card_number[-4:]
+    return f"**** **** **** {digits[-4:]}"
 
 
 # Replace the last part of an IPv4 address with 0
@@ -26,9 +62,20 @@ def mask_ip(ip):
     return ip
 
 
-# Apply privacy masking to available columns
+# Apply privacy masking, hashing, and column removal to available PII fields
 def mask_pii(df):
     df = df.copy()
+
+    # Remove full_name column completely to protect personal identity
+    if "full_name" in df.columns:
+        df = df.drop(columns=["full_name"])
+
+    # Hash email and phone values one-way using SHA-256 and secret salt
+    if "email" in df.columns:
+        df["email"] = df["email"].apply(hash_value)
+
+    if "phone" in df.columns:
+        df["phone"] = df["phone"].apply(hash_value)
 
     if "card_number" in df.columns:
         df["card_number"] = df["card_number"].apply(mask_card)
@@ -43,6 +90,9 @@ def mask_pii(df):
 if __name__ == "__main__":
 
     test_data = pd.DataFrame({
+        "full_name": ["Sara Alghamdi", "Noura Saad"],
+        "email": ["Sara@Example.com", None],
+        "phone": ["+966501234567", "0559876543"],
         "card_number": [
             "1234 5678 9012 3456",
             "9876 5432 1098 7654"

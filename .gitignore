@@ -27,3 +27,5 @@ logs/
 
 # IDE files
 .vscode/
+
+.env

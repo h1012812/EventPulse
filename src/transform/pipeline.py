@@ -1,4 +1,3 @@
-
 import time
 from pathlib import Path
 
@@ -11,6 +10,8 @@ from src.transform.standardize import (
     validate_data_types
 )
 
+from src.security.mask_pii import mask_pii  # Import PII masking helper for Phase 4
+from src.security.pii_scan import run_pii_scan  # Import final PII leak scanner for Phase 4
 from src.transform.clean import clean_data
 from src.transform.enrich import enrich_data
 from src.transform.quality_report import generate_quality_report
@@ -181,10 +182,23 @@ def standardization_step(raw_data):
     return standardized_data
 
 
-# Step 3: Data cleaning
-def cleaning_step(standardized_data):
+# Step 2b: Apply PII masking right after standardization
+def masking_step(standardized_data):
 
-    return clean_data(standardized_data)
+    masked_data = {}
+
+    # Mask sensitive fields across all standardized tables
+    for table_name, df in standardized_data.items():
+        masked_data[table_name] = mask_pii(df)
+
+    print("PII masking applied to standardized tables.")
+    return masked_data
+
+
+# Step 3: Data cleaning
+def cleaning_step(prepared_data):
+
+    return clean_data(prepared_data)
 
 
 # Step 4: Data enrichment and joins
@@ -222,6 +236,13 @@ def storage_step(enriched_data):
     return True
 
 
+# Step 7: Final PII leak scan on saved clean files
+def pii_scan_step():
+
+    # Fail pipeline if any unmasked PII is found in output Parquet files
+    return run_pii_scan(CLEAN_DIR)
+
+
 # Main pipeline
 def main():
 
@@ -249,10 +270,16 @@ def main():
         lambda: standardization_step(raw_data)
     )
 
+    # 2b. Mask PII immediately after standardization
+    masked_data = run_step(
+        "PII Masking",
+        lambda: masking_step(standardized_data)
+    )
+
     # 3. Cleaning
     cleaned_data = run_step(
         "Data Cleaning",
-        lambda: cleaning_step(standardized_data)
+        lambda: cleaning_step(masked_data)
     )
 
     # 4. Enrichment
@@ -271,6 +298,12 @@ def main():
     run_step(
         "Final Parquet Storage",
         lambda: storage_step(enriched_data)
+    )
+
+    # 7. Final PII leak scan
+    run_step(
+        "PII Leak Scan",
+        pii_scan_step
     )
 
     total_duration = time.time() - total_start
@@ -295,4 +328,3 @@ def main():
 
 if __name__ == "__main__":
     main()
-
