@@ -68,6 +68,10 @@ def parse_event_ids(value):
         except (ValueError, SyntaxError):
             return [value] if value.strip() else []
 
+    # Parquet gives list columns back as numpy arrays
+    if hasattr(value, "tolist"):
+        value = value.tolist()
+
     if not isinstance(value, (list, tuple, set)):
         return []
 
@@ -209,7 +213,7 @@ def main():
         for _, row in customers.iterrows():
             customer_rows.append((
                 safe_value(row["customer_id"]),
-                None,
+                safe_value(row.get("email")),  # already hashed in Phase 4
                 safe_value(row["city"]),
                 safe_value(row["region"]),
                 safe_value(row["signup_date"])
@@ -469,6 +473,14 @@ def main():
                 ) > 0
             )
 
+            # Funnel steps between viewing and buying
+            added_to_cart = int(
+                pd.to_numeric(row["cart_count"], errors="coerce") > 0
+            )
+            reached_checkout = int(
+                pd.to_numeric(row["checkout_count"], errors="coerce") > 0
+            )
+
             # A purchase is counted only when a paid order
             # matches the customer, checked-out event, and session time.
             checkout_event_ids = set(
@@ -507,6 +519,8 @@ def main():
                 customer_key,
                 date_key,
                 viewed,
+                added_to_cart,
+                reached_checkout,
                 purchased
             ))
 
@@ -516,9 +530,11 @@ def main():
                 customer_key,
                 date_key,
                 viewed,
+                added_to_cart,
+                reached_checkout,
                 purchased
             )
-            VALUES (?, ?, ?, ?, ?)
+            VALUES (?, ?, ?, ?, ?, ?, ?)
         """, session_rows)
 
         print(f"fact_sessions: {len(session_rows)} rows")

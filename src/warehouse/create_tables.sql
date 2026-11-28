@@ -82,6 +82,8 @@ CREATE TABLE fact_sessions (
     customer_key INTEGER,
     date_key INTEGER,
     viewed INTEGER,
+    added_to_cart INTEGER,
+    reached_checkout INTEGER,
     purchased INTEGER,
     FOREIGN KEY (customer_key) REFERENCES dim_customer(customer_key),
     FOREIGN KEY (date_key) REFERENCES dim_date(date_key)
