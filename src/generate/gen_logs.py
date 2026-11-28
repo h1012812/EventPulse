@@ -174,10 +174,16 @@ def build_clickstream(events, tickets):
         viewed = [e for e in extra_views if e != order["event_id"]] + [order["event_id"]]
         n_steps = len(viewed) + 2
         start = order["order_ts"] - timedelta(minutes=random.randint(2, 6) * n_steps)
-        sessions.append(make_session(
+        session = make_session(
             order["customer_id"], viewed, start, buys=True,
             device=random.choices(DEVICES, DEVICE_WEIGHTS)[0], ip=fake.ipv4_public(),
-        ))
+        )
+        # Slide the whole visit so the "purchase" click lands exactly on the order time.
+        # The warehouse links a visit to its order by checking the order time falls inside the visit.
+        shift = order["order_ts"] - session[-1]["ts"]
+        for click in session:
+            click["ts"] += shift
+        sessions.append(session)
 
     # 2) Visits that look around but don't buy
     order_times = [o["order_ts"] for o in orders.values()]
