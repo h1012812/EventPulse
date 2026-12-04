@@ -1,23 +1,29 @@
 import hashlib
 import os
+from pathlib import Path
+
 import pandas as pd
 
 
-# Load secret salt from environment variable or local .env file
+# Load secret salt from environment variable or the project's .env file
 def _get_hash_salt():
     salt = os.getenv("PII_HASH_SALT")
     if salt:
         return salt
 
-    env_path = os.path.join(os.getcwd(), ".env")
-    if os.path.exists(env_path):
-        with open(env_path, "r", encoding="utf-8") as file:
+    # .env is looked up in the project root, no matter where the script is run from
+    env_path = Path(__file__).resolve().parents[2] / ".env"
+    if env_path.exists():
+        with open(env_path, "r", encoding="utf-8-sig") as file:
             for line in file:
                 line = line.strip()
                 if line.startswith("PII_HASH_SALT="):
                     return line.split("=", 1)[1].strip().strip('"').strip("'")
 
-    return "EventPulse_Default_Salt_2026"
+    # No fallback on purpose: hashing with a public default salt is not secure
+    raise RuntimeError(
+        "PII_HASH_SALT is missing. Copy .env.example to .env and set a secret."
+    )
 
 
 HASH_SALT = _get_hash_salt()

@@ -1,7 +1,7 @@
 import pandas as pd
 from pathlib import Path
 from pandas.testing import assert_frame_equal
-from parquet_io import save_parquet, load_parquet
+from src.storage.parquet_io import save_parquet, load_parquet
 
 # Create sample data
 original_data = pd.DataFrame({
