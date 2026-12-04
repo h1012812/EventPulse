@@ -124,8 +124,7 @@ def style_dark_chart(fig, height: int = 380, title_size: int = 14):
 def main() -> None:
     st.title("📊 EventPulse Dashboard")
     st.caption(
-        "Phase 5 — KPIs, Revenue & Categories, "
-        "Conversion Funnel, and Attendance"
+        "KPIs, Revenue & Categories, Conversion Funnel, and Attendance"
     )
 
     if not DB_FILE.exists():
